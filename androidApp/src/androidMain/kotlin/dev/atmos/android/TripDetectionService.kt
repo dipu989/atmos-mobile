@@ -115,7 +115,7 @@ class TripDetectionService : Service() {
         val title = if (mode.isBlank()) "Detecting trip…" else modeDisplayLabel(mode)
         val content = when {
             phase == TripDetectionServiceConsts.PHASE_LEG_ENDING -> "Trip ending…"
-            distKm > 0f -> "%.1f km so far".format(distKm)
+            distKm > 0f -> "${formatDist(distKm)} so far"
             else        -> "Tracking your route"
         }
         // Convert wall-clock start time to elapsed-realtime base (what Chronometer needs)
@@ -186,7 +186,7 @@ class TripDetectionService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Trip saved ✓")
-            .setContentText("%.1f km recorded. Tap to view.".format(distKm))
+            .setContentText("${formatDist(distKm)} recorded. Tap to view.")
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setAutoCancel(true)
             .setContentIntent(tap)
@@ -195,6 +195,19 @@ class TripDetectionService : Service() {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private fun readUnitsLabel(): String =
+        getSharedPreferences("${packageName}_preferences", MODE_PRIVATE)
+            .getString("units_label", "km") ?: "km"
+
+    private fun formatDist(distKm: Float): String {
+        val unitsLabel = readUnitsLabel()
+        return if (unitsLabel == "miles") {
+            "%.1f mi".format(distKm / KM_PER_MILE)
+        } else {
+            "%.1f km".format(distKm)
+        }
+    }
 
     private fun modeDisplayLabel(mode: String) = when (mode) {
         "DRIVING"        -> "Driving"
@@ -212,6 +225,7 @@ class TripDetectionService : Service() {
     }
 
     companion object {
+        private const val KM_PER_MILE          = 1.609344f
         private const val CHANNEL_ID           = "atmos_trip_tracking"
         private const val NOTIF_ID_TRACKING    = 1001
         private const val NOTIF_ID_TRIP_READY  = 1002
