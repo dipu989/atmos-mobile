@@ -177,6 +177,11 @@ private fun LogActivityContent(
     var distanceText by remember(prefill) {
         mutableStateOf(if (distanceKm > 0f) distanceKm.formatDistanceValue(unit) else "")
     }
+    // Re-project the canonical km value into the display field when the user switches units
+    // while the sheet is already open (e.g. via deep-link or future nav change).
+    LaunchedEffect(unit) {
+        if (distanceKm > 0f) distanceText = distanceKm.formatDistanceValue(unit)
+    }
     val estimatedCO2 = distanceKm * selectedMode.emissionFactor
 
     // Auto-calculated once origin + destination are both selected; re-armed whenever
